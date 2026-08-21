@@ -16,13 +16,16 @@ resource "aws_security_group" "this" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "from_security_groups" {
-  for_each = toset(var.ingress_security_group_ids)
+  # Keyed by index rather than toset(var.ingress_security_group_ids): the security
+  # group ARN can be a not-yet-created resource's output (e.g. an ALB's), and
+  # for_each needs its keys known at plan time even when values aren't.
+  for_each = { for idx, sg_id in var.ingress_security_group_ids : idx => sg_id }
 
-  security_group_id           = aws_security_group.this.id
+  security_group_id            = aws_security_group.this.id
   referenced_security_group_id = each.value
-  from_port                   = var.container_port
-  to_port                     = var.container_port
-  ip_protocol                 = "tcp"
+  from_port                    = var.container_port
+  to_port                      = var.container_port
+  ip_protocol                  = "tcp"
 }
 
 resource "aws_vpc_security_group_ingress_rule" "from_cidr_blocks" {
