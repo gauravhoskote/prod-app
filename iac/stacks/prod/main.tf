@@ -103,5 +103,5 @@ module "fast_api_app_ecs_service" {
   ingress_security_group_ids = [module.fast_api_app_alb.security_group_id]
   target_group_arn           = module.fast_api_app_alb.target_group_arn
 
-  container_definitions_template = abspath("${path.module}/container_definitions/fast-api-app.json.tpl")
+  container_definitions_template = abspath("${path.module}/../../container_definitions/prod/fast-api-app.json.tpl")
 }
