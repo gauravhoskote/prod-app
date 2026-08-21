@@ -44,7 +44,6 @@ resource "aws_ecr_lifecycle_policy" "this" {
 }
 
 
-
 data "aws_iam_policy_document" "cross_account_pull" {
     count = length(var.allowed_pull_account_ids) > 0 ? 1 : 0
     statement {
