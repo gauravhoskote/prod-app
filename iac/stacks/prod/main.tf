@@ -19,3 +19,13 @@ module "fast_api_app_ecr" {
   repository_name          = "fast-api-app"
   allowed_pull_account_ids = []
 }
+
+module "github_actions_ecr_role" {
+  source = "../../modules/github-actions-ecr-role"
+
+  role_name       = "github-actions-fast-api-app-ecr-push"
+  github_repo     = "gauravhoskote/prod-app-monorepo"
+  github_branches = ["main"]
+
+  ecr_repository_arns = [module.fast_api_app_ecr.repository_arn]
+}
