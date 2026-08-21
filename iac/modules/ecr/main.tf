@@ -30,7 +30,6 @@ resource "aws_ecr_lifecycle_policy" "this" {
                 description = "Expire untagged images older than 7 days"
                 selection = {
                     tagStatus = "untagged"
-                    tagPrefixList = ["20"]
                     countType = "sinceImagePushed"
                     countUnit = "days"
                     countNumber = 7
