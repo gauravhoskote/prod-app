@@ -5,7 +5,7 @@ variable "role_name" {
 
 variable "github_repo" {
   type        = string
-  description = "GitHub repo allowed to assume this role, as \"owner/repo\""
+  description = "GitHub repo allowed to assume this role, as \"owner/repo\". If the owner or repo has ever been renamed/transferred, GitHub permanently sends \"owner@ownerId/repo@repoId\" in the OIDC sub claim instead - check CloudTrail's AssumeRoleWithWebIdentity Username field on an AccessDenied event if plain \"owner/repo\" is rejected."
 }
 
 variable "github_branches" {
