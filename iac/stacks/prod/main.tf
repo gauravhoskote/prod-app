@@ -34,3 +34,43 @@ module "github_actions_ecr_role" {
 
   ecr_repository_arns = [module.fast_api_app_ecr.repository_arn]
 }
+
+module "vpc" {
+  source = "../../modules/vpc"
+
+  name = "prod"
+}
+
+module "fast_api_app_alb" {
+  source = "../../modules/alb"
+
+  name              = "fast-api-app"
+  vpc_id            = module.vpc.vpc_id
+  subnet_ids        = module.vpc.public_subnet_ids
+  target_port       = 8080
+  health_check_path = "/health"
+}
+
+module "ecs_cluster" {
+  source = "../../modules/ecs-cluster"
+
+  cluster_name = "prod"
+}
+
+module "fast_api_app_ecs_service" {
+  source = "../../modules/ecs-service"
+
+  service_name    = "fast-api-app"
+  cluster_id      = module.ecs_cluster.cluster_id
+  container_name  = "fast-api-app"
+  container_image = "${module.fast_api_app_ecr.repository_url}:latest"
+  container_port  = 8080
+
+  vpc_id     = module.vpc.vpc_id
+  subnet_ids = module.vpc.private_subnet_ids
+
+  ingress_security_group_ids = [module.fast_api_app_alb.security_group_id]
+  target_group_arn           = module.fast_api_app_alb.target_group_arn
+
+  container_definitions_template = abspath("${path.module}/../../container_definitions/fast-api-app.json.tpl")
+}

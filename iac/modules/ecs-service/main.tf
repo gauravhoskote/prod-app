@@ -1,0 +1,94 @@
+resource "aws_cloudwatch_log_group" "this" {
+  name              = "/ecs/${var.service_name}"
+  retention_in_days = var.log_retention_days
+  tags              = var.tags
+}
+
+resource "aws_security_group" "this" {
+  name_prefix = "${var.service_name}-"
+  description = "ECS service ${var.service_name}"
+  vpc_id      = var.vpc_id
+  tags        = var.tags
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+resource "aws_vpc_security_group_ingress_rule" "from_security_groups" {
+  for_each = toset(var.ingress_security_group_ids)
+
+  security_group_id           = aws_security_group.this.id
+  referenced_security_group_id = each.value
+  from_port                   = var.container_port
+  to_port                     = var.container_port
+  ip_protocol                 = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "from_cidr_blocks" {
+  for_each = toset(var.ingress_cidr_blocks)
+
+  security_group_id = aws_security_group.this.id
+  cidr_ipv4          = each.value
+  from_port          = var.container_port
+  to_port            = var.container_port
+  ip_protocol        = "tcp"
+}
+
+resource "aws_vpc_security_group_egress_rule" "all" {
+  security_group_id = aws_security_group.this.id
+  cidr_ipv4          = "0.0.0.0/0"
+  ip_protocol        = "-1"
+}
+
+resource "aws_ecs_task_definition" "this" {
+  family                   = var.service_name
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = tostring(var.cpu)
+  memory                   = tostring(var.memory)
+  execution_role_arn       = aws_iam_role.execution.arn
+  task_role_arn            = var.task_role_arn
+  tags                     = var.tags
+
+  container_definitions = local.container_definitions
+
+  # Deploys land as new revisions registered outside Terraform (by the CI pipeline),
+  # so the family/definition Terraform creates here is only the initial seed.
+  lifecycle {
+    ignore_changes = [container_definitions]
+  }
+}
+
+resource "aws_ecs_service" "this" {
+  name            = var.service_name
+  cluster         = var.cluster_id
+  task_definition = aws_ecs_task_definition.this.arn
+  desired_count   = var.desired_count
+  launch_type     = "FARGATE"
+  tags            = var.tags
+
+  health_check_grace_period_seconds = var.target_group_arn != null ? var.health_check_grace_period_seconds : null
+
+  network_configuration {
+    subnets          = var.subnet_ids
+    security_groups  = [aws_security_group.this.id]
+    assign_public_ip = var.assign_public_ip
+  }
+
+  dynamic "load_balancer" {
+    for_each = var.target_group_arn != null ? [var.target_group_arn] : []
+    content {
+      target_group_arn = load_balancer.value
+      container_name    = var.container_name
+      container_port    = var.container_port
+    }
+  }
+
+  # The CI pipeline deploys by registering a new task definition revision and
+  # updating the service directly - Terraform shouldn't fight it back to the
+  # revision it originally created.
+  lifecycle {
+    ignore_changes = [task_definition]
+  }
+}
