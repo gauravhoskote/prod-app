@@ -2,6 +2,10 @@ output "vpc_id" {
   value = aws_vpc.this.id
 }
 
+output "cidr_block" {
+  value = aws_vpc.this.cidr_block
+}
+
 output "public_subnet_ids" {
   value = [for idx in sort(keys(local.az_by_index)) : aws_subnet.public[idx].id]
 }

@@ -56,6 +56,25 @@ resource "aws_ecs_task_definition" "this" {
 
   container_definitions = local.container_definitions
 
+  dynamic "volume" {
+    for_each = var.efs_volumes
+    content {
+      name = volume.value.name
+      efs_volume_configuration {
+        file_system_id     = volume.value.file_system_id
+        transit_encryption = "ENABLED"
+        authorization_config {
+          access_point_id = volume.value.access_point_id
+          # Mount is gated by network reachability (the EFS module's security group)
+          # and the access point's POSIX permissions, not IAM - keeps this module from
+          # needing to own a task role just for EFS. Revisit if that's not enough
+          # isolation for a given deployment.
+          iam = "DISABLED"
+        }
+      }
+    }
+  }
+
   # Deploys land as new revisions registered outside Terraform (by the CI pipeline),
   # so the family/definition Terraform creates here is only the initial seed.
   lifecycle {

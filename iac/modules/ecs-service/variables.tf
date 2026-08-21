@@ -110,6 +110,16 @@ variable "secrets" {
   default     = []
 }
 
+variable "efs_volumes" {
+  type = list(object({
+    name            = string
+    file_system_id  = string
+    access_point_id = string
+  }))
+  description = "EFS volumes to mount into the task. \"name\" must match the sourceVolume a container's mountPoints reference in container_definitions_template."
+  default     = []
+}
+
 variable "task_role_arn" {
   type        = string
   description = "Optional IAM role ARN the app itself assumes (for calling other AWS services); the execution role used to pull the image and write logs is created by this module regardless"

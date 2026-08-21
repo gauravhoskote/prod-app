@@ -61,6 +61,16 @@ module "ecs_cluster" {
   cluster_name = "prod"
 }
 
+module "qdrant_efs" {
+  source = "../../modules/efs"
+
+  name                = "fast-api-app-qdrant"
+  vpc_id              = module.vpc.vpc_id
+  subnet_ids          = module.vpc.private_subnet_ids
+  allowed_cidr_blocks = [module.vpc.cidr_block]
+  access_point_path   = "/qdrant-storage"
+}
+
 module "fast_api_app_ecs_service" {
   source = "../../modules/ecs-service"
 
@@ -70,11 +80,28 @@ module "fast_api_app_ecs_service" {
   container_image = "${module.fast_api_app_ecr.repository_url}:latest"
   container_port  = 8080
 
+  # Shared across both containers in the task (fast-api-app + the qdrant sidecar) -
+  # the 256/512 default sized for fast-api-app alone isn't enough headroom for both.
+  cpu    = 512
+  memory = 1024
+
+  environment = [
+    { name = "QDRANT_URL", value = "http://localhost:6333" },
+  ]
+
+  efs_volumes = [
+    {
+      name            = "qdrant-storage"
+      file_system_id  = module.qdrant_efs.file_system_id
+      access_point_id = module.qdrant_efs.access_point_id
+    },
+  ]
+
   vpc_id     = module.vpc.vpc_id
   subnet_ids = module.vpc.private_subnet_ids
 
   ingress_security_group_ids = [module.fast_api_app_alb.security_group_id]
   target_group_arn           = module.fast_api_app_alb.target_group_arn
 
-  container_definitions_template = abspath("${path.module}/../../container_definitions/fast-api-app.json.tpl")
+  container_definitions_template = abspath("${path.module}/container_definitions/fast-api-app.json.tpl")
 }
