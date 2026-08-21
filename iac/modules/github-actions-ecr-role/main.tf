@@ -70,3 +70,52 @@ resource "aws_iam_role_policy" "ecr_push" {
   role   = aws_iam_role.this.id
   policy = data.aws_iam_policy_document.ecr_push.json
 }
+
+data "aws_region" "current" {}
+data "aws_caller_identity" "current" {}
+
+data "aws_iam_policy_document" "ecs_deploy" {
+  count = var.ecs_cluster_name != null ? 1 : 0
+
+  statement {
+    # Doesn't support resource-level restriction.
+    sid    = "EcsTaskDefinitions"
+    effect = "Allow"
+    actions = [
+      "ecs:DescribeTaskDefinition",
+      "ecs:RegisterTaskDefinition",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    sid    = "EcsService"
+    effect = "Allow"
+    actions = [
+      "ecs:DescribeServices",
+      "ecs:UpdateService",
+    ]
+    resources = [
+      "arn:aws:ecs:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:service/${var.ecs_cluster_name}/${var.ecs_service_name}",
+    ]
+  }
+
+  statement {
+    sid       = "PassEcsRoles"
+    effect    = "Allow"
+    actions   = ["iam:PassRole"]
+    resources = compact([var.ecs_execution_role_arn, var.ecs_task_role_arn])
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["ecs-tasks.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "ecs_deploy" {
+  count  = var.ecs_cluster_name != null ? 1 : 0
+  name   = "${var.role_name}-ecs-deploy"
+  role   = aws_iam_role.this.id
+  policy = data.aws_iam_policy_document.ecs_deploy[0].json
+}

@@ -31,6 +31,30 @@ variable "ecr_repository_arns" {
   description = "ECR repository ARNs this role is allowed to push images to"
 }
 
+variable "ecs_cluster_name" {
+  type        = string
+  description = "Name of the ECS cluster this role can deploy to. When set (along with ecs_service_name), the role also gets permission to register task definitions and update that one service."
+  default     = null
+}
+
+variable "ecs_service_name" {
+  type        = string
+  description = "Name of the ECS service this role can deploy to. Required when ecs_cluster_name is set."
+  default     = null
+}
+
+variable "ecs_execution_role_arn" {
+  type        = string
+  description = "ARN of the task execution role the new task definition revision uses; the role needs iam:PassRole for it to call RegisterTaskDefinition. Required when ecs_cluster_name is set."
+  default     = null
+}
+
+variable "ecs_task_role_arn" {
+  type        = string
+  description = "ARN of the task role (if any) the new task definition revision uses"
+  default     = null
+}
+
 variable "tags" {
   type        = map(string)
   description = "Tags applied to resources created by this module"

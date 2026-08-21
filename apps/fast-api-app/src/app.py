@@ -6,7 +6,6 @@ from fastapi.responses import JSONResponse
 
 app = FastAPI()
 
-
 @app.get("/health")
 async def health():
     return {"status": "ok", "timestamp": time.time()}

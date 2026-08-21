@@ -33,6 +33,10 @@ module "github_actions_ecr_role" {
   github_branches = ["main"]
 
   ecr_repository_arns = [module.fast_api_app_ecr.repository_arn]
+
+  ecs_cluster_name       = module.ecs_cluster.cluster_name
+  ecs_service_name       = module.fast_api_app_ecs_service.service_name
+  ecs_execution_role_arn = module.fast_api_app_ecs_service.execution_role_arn
 }
 
 module "vpc" {

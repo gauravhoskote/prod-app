@@ -9,3 +9,7 @@ output "fast_api_app_ecr_repository_arn" {
 output "github_actions_role_arn" {
   value = module.github_actions_ecr_role.role_arn
 }
+
+output "fast_api_app_url" {
+  value = "http://${module.fast_api_app_alb.alb_dns_name}"
+}
