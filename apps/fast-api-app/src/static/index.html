@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>fast-api-app</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --card: #131824;
+    --border: #232a3b;
+    --text: #e6e9ef;
+    --muted: #8b93a7;
+    --accent: #6ea8fe;
+    --accent-2: #7f5af0;
+    --ok: #3ddc97;
+    --bad: #ff5c72;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at top, #151b2b 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .card {
+    width: min(480px, 90vw);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2.5rem;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  }
+  .badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.25rem 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+  h1 {
+    margin: 0 0 0.5rem;
+    font-size: 1.6rem;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  p.subtitle {
+    margin: 0 0 1.75rem;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .status-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #0e1320;
+    margin-bottom: 1.75rem;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--muted);
+    flex-shrink: 0;
+    transition: background 0.2s ease;
+  }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .dot.bad { background: var(--bad); box-shadow: 0 0 8px var(--bad); }
+  .status-text { font-size: 0.9rem; color: var(--text); }
+  .status-text .muted { color: var(--muted); }
+  .actions {
+    display: flex;
+    gap: 0.75rem;
+  }
+  a.button {
+    flex: 1;
+    text-align: center;
+    text-decoration: none;
+    padding: 0.75rem 1rem;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+  a.button.primary {
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    color: #0b0e14;
+  }
+  a.button.secondary {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  a.button:hover { transform: translateY(-1px); opacity: 0.92; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">fast-api-app</span>
+    <h1>Service Dashboard</h1>
+    <p class="subtitle">Minimal landing page in front of the API - live health status below.</p>
+
+    <div class="status-row">
+      <div class="dot" id="dot"></div>
+      <div class="status-text" id="status-text">Checking <span class="muted">/health</span>&hellip;</div>
+    </div>
+
+    <div class="actions">
+      <a class="button primary" href="/docs">API Docs</a>
+      <a class="button secondary" href="/health">Raw /health</a>
+    </div>
+  </div>
+
+  <script>
+    async function checkHealth() {
+      const dot = document.getElementById("dot");
+      const text = document.getElementById("status-text");
+      try {
+        const res = await fetch("/health");
+        if (!res.ok) throw new Error("bad status");
+        const data = await res.json();
+        const time = new Date(data.timestamp * 1000).toLocaleTimeString();
+        dot.className = "dot ok";
+        text.innerHTML = `Healthy <span class="muted">- last checked ${time}</span>`;
+      } catch (err) {
+        dot.className = "dot bad";
+        text.innerHTML = `Unreachable <span class="muted">- ${err.message}</span>`;
+      }
+    }
+    checkHealth();
+    setInterval(checkHealth, 15000);
+  </script>
+</body>
+</html>
