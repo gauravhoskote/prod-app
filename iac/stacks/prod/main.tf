@@ -1,3 +1,7 @@
+# All infra commented out to bring cost to zero. Uncommenting and applying again
+# creates brand-new resources (not the same ones resumed) - notably the Qdrant EFS
+# data and the ALB's DNS name do NOT survive this. 
+/*
 module "fast_api_app_ecr" {
   source = "../../modules/ecr"
 
@@ -90,3 +94,4 @@ module "fast_api_app_ecs_service" {
 
   container_definitions_template = abspath("${path.module}/../../container_definitions/prod/fast-api-app.json.tpl")
 }
+*/
